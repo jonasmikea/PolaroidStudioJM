@@ -1,0 +1,78 @@
+{
+  "name": "polaroid-studio-jm",
+  "productName": "PolaroidStudioJM",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "description": "Estúdio desktop para enquadrar e imprimir fotos Polaroid (9x10 cm) e 3x4 cm em folha A4 com medidas físicas exatas e atualização automática.",
+  "main": "electron/main.js",
+  "author": "Jonas Mike (DEV-JM)",
+  "license": "MIT",
+  "homepage": "https://jonasmikea.github.io/PolaroidStudioJM/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jonasmikea/PolaroidStudioJM.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "build:setup": "electron-builder --win nsis --x64",
+    "build:portable": "electron-builder --win portable --x64",
+    "build:win": "electron-builder --win nsis portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.devjm.polaroidstudiojm",
+    "productName": "PolaroidStudioJM",
+    "copyright": "Copyright © 2026 Projetos DEV-JM",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "electron/**/*",
+      "renderer/**/*",
+      "assets/icon.png",
+      "assets/icon.ico",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PolaroidStudioJM",
+      "artifactName": "PolaroidStudioJM-Setup.exe",
+      "installerLanguages": [
+        "pt_BR"
+      ],
+      "language": "1046",
+      "runAfterFinish": true
+    },
+    "portable": {
+      "artifactName": "PolaroidStudioJM.exe"
+    }
+  }
+}

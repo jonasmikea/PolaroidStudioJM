@@ -1,0 +1,148 @@
+name: Release PolaroidStudioJM
+
+# Publica automaticamente uma nova GitHub Release (PolaroidStudioJM-Setup.exe + PolaroidStudioJM.exe + update.json)
+# sempre que main receber uma versão nova em package.json.
+# Todos os PCs com PolaroidStudioJM instalado detectam o update.json automaticamente.
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Run unit tests
+        run: npm test
+
+  release:
+    needs: test
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Read version from package.json
+        id: version
+        shell: pwsh
+        run: |
+          $pkg = Get-Content "package.json" -Raw | ConvertFrom-Json
+          $vn = "$($pkg.version)".Trim()
+          $vc = "$($pkg.versionCode)".Trim()
+          if (-not $vn -or -not $vc) {
+            Write-Error "Não foi possível ler version / versionCode em package.json."
+            exit 1
+          }
+          "name=$vn" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "code=$vc" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+          $prevEap = $ErrorActionPreference
+          $ErrorActionPreference = "Continue"
+          $null = gh release view "v$vn" 2>&1
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = $prevEap
+
+          if ($exists) {
+            Write-Host "Release v$vn já existe — pulando publicação automática."
+            "publish=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          } else {
+            Write-Host "Nova versão v$vn (code $vc) detectada — iniciando publicação."
+            "publish=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
+          exit 0
+
+      - name: Install dependencies
+        if: steps.version.outputs.publish == 'true'
+        run: npm ci
+
+      - name: Build Windows Installer and Portable EXE
+        if: steps.version.outputs.publish == 'true'
+        run: npm run build:win
+
+      - name: Generate release artifacts and update.json
+        if: steps.version.outputs.publish == 'true'
+        shell: pwsh
+        run: |
+          $setupSrc = "dist\PolaroidStudioJM-Setup.exe"
+          $exeSrc = "dist\PolaroidStudioJM.exe"
+          if (-not (Test-Path $setupSrc)) { Write-Error "Instalador não encontrado em $setupSrc"; exit 1 }
+          if (-not (Test-Path $exeSrc)) { Write-Error "Executável portátil não encontrado em $exeSrc"; exit 1 }
+
+          Copy-Item $setupSrc "PolaroidStudioJM-Setup.exe" -Force
+          Copy-Item $exeSrc "PolaroidStudioJM.exe" -Force
+
+          $shaSetup = (Get-FileHash "PolaroidStudioJM-Setup.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          $shaExe = (Get-FileHash "PolaroidStudioJM.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          $vn = "${{ steps.version.outputs.name }}"
+          $vc = [int]"${{ steps.version.outputs.code }}"
+          $notesFile = "docs/release-notes/v$vn.md"
+          $notesSummary = ""
+          if (Test-Path $notesFile) {
+            $lines = Get-Content $notesFile -Encoding UTF8 |
+              Where-Object { $_.Trim() -and -not ($_.Trim().StartsWith("#")) } |
+              ForEach-Object { ($_ -replace '^\s*[-*]\s+', '').Trim() } |
+              Select-Object -First 4
+            $notesSummary = ($lines -join " · ")
+            if ($notesSummary.Length -gt 300) {
+              $notesSummary = $notesSummary.Substring(0, 300)
+            }
+          }
+
+          $payload = [ordered]@{
+            versionCode = $vc
+            versionName = $vn
+            exe = "PolaroidStudioJM.exe"
+            sha256 = $shaExe
+            setup = "PolaroidStudioJM-Setup.exe"
+            setupSha256 = $shaSetup
+            mandatory = $false
+            notes = $notesSummary
+          } | ConvertTo-Json -Depth 3
+
+          [System.IO.File]::WriteAllText(
+            (Join-Path (Get-Location) "update.json"),
+            $payload + "`n",
+            [System.Text.UTF8Encoding]::new($false)
+          )
+          Get-Content "update.json"
+
+      - name: Publish GitHub Release
+        if: steps.version.outputs.publish == 'true'
+        shell: pwsh
+        run: |
+          $vn = "${{ steps.version.outputs.name }}"
+          $notesFile = "docs/release-notes/v$vn.md"
+          if (Test-Path $notesFile) {
+            gh release create "v$vn" PolaroidStudioJM-Setup.exe PolaroidStudioJM.exe update.json `
+              --target "$env:GITHUB_SHA" `
+              --title "PolaroidStudioJM v$vn" `
+              --notes-file "$notesFile"
+          } else {
+            gh release create "v$vn" PolaroidStudioJM-Setup.exe PolaroidStudioJM.exe update.json `
+              --target "$env:GITHUB_SHA" `
+              --title "PolaroidStudioJM v$vn" `
+              --generate-notes
+          }

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PolaroidStudioJM — Fotos Polaroid e 3×4 em Folha A4 (Windows)</title>
+  <meta name="description" content="Programa desktop gratuito para Windows para enquadrar fotos Polaroid (9×10 cm) e 3×4 cm em folha A4 com medidas físicas exatas, PDF 300 DPI e atualização automática." />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --ink: #16181d;
+      --muted: #5b616e;
+      --accent: #c4452b;
+      --accent-hover: #a93821;
+      --accent-soft: #fdece8;
+      --border: #e1e4ea;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Archivo", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      padding: 24px 0;
+      border-bottom: 1px solid var(--border);
+      background: rgba(244, 245, 247, 0.92);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+    }
+
+    .badge-version {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(196, 69, 43, 0.22);
+    }
+
+    .hero {
+      padding: 72px 0 56px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    @media (max-width: 820px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 44px 0 36px;
+      }
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12.5px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
+    }
+
+    .lead {
+      font-size: 17px;
+      color: var(--muted);
+      margin-bottom: 28px;
+      max-width: 560px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 22px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 15px;
+      text-decoration: none;
+      transition: transform 120ms ease, background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(196, 69, 43, 0.24);
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+    }
+
+    .btn-secondary:hover { border-color: var(--ink); }
+
+    .meta-note {
+      font-size: 13px;
+      color: var(--muted);
+      font-family: "IBM Plex Mono", monospace;
+    }
+
+    .preview-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 44px rgba(30, 27, 24, 0.08);
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .spec-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .spec-box span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .spec-box strong {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 17px;
+      color: var(--ink);
+    }
+
+    .preview-footer {
+      font-size: 13.5px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+
+    .features {
+      padding: 40px 0 64px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 18px;
+    }
+
+    .feature {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .feature h2 {
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .feature p {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 42px;
+      font-size: 13.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    footer a {
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <img src="icon.png" alt="Ícone PolaroidStudioJM" />
+        <span>PolaroidStudioJM</span>
+      </a>
+      <span id="version-badge" class="badge-version">v1.0.0 · Windows x64</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Programa Desktop Offline · Atualização Automática</div>
+        <h1>Fotos Polaroid e 3×4 em folha A4 com medidas exatas.</h1>
+        <p class="lead">
+          Arraste suas fotos, enquadre com zoom e filtros, monte folhas A4 automaticamente e salve em
+          <strong>PDF 300 DPI sem margens</strong> ou imprima direto no Windows.
+        </p>
+
+        <div class="cta-row">
+          <a
+            id="btn-download-setup"
+            class="btn btn-primary"
+            href="https://github.com/jonasmikea/PolaroidStudioJM/releases/latest/download/PolaroidStudioJM-Setup.exe"
+          >
+            Baixar Instalador (Windows)
+          </a>
+          <a
+            id="btn-download-portable"
+            class="btn btn-secondary"
+            href="https://github.com/jonasmikea/PolaroidStudioJM/releases/latest/download/PolaroidStudioJM.exe"
+          >
+            Versão Portátil (.exe)
+          </a>
+        </div>
+        <p id="release-meta" class="meta-note">
+          Windows 10/11 (64 bits) · Gratuito · Verificação SHA-256 nas atualizações
+        </p>
+      </div>
+
+      <aside class="preview-card" aria-label="Especificações físicas">
+        <div class="spec-grid">
+          <div class="spec-box">
+            <span>Cartão Polaroid</span>
+            <strong>9,0 × 10,0 cm</strong>
+          </div>
+          <div class="spec-box">
+            <span>Foto Polaroid</span>
+            <strong>8,0 × 8,0 cm</strong>
+          </div>
+          <div class="spec-box">
+            <span>Foto Documento</span>
+            <strong>3,0 × 4,0 cm</strong>
+          </div>
+          <div class="spec-box">
+            <span>Resolução</span>
+            <strong>300 DPI · A4</strong>
+          </div>
+        </div>
+        <p class="preview-footer">
+          Até <strong>6 Polaroids</strong> ou <strong>36 fotos 3×4</strong> por folha A4, com guias de corte
+          tracejadas ou cantoneiras e legendas manuscritas opcionais.
+        </p>
+      </aside>
+    </section>
+
+    <section class="features" aria-label="Recursos principais">
+      <article class="feature">
+        <h2>PDF A4 pronto para imprimir</h2>
+        <p>Exportação nativa em tamanho real (210 × 297 mm, margem zero) sem distorção de navegador.</p>
+      </article>
+      <article class="feature">
+        <h2>Enquadramento preciso</h2>
+        <p>Arraste para posicionar, ajuste zoom, gire em 90°, aplique filtros e escolha a cor da moldura.</p>
+      </article>
+      <article class="feature">
+        <h2>Instalador leve e sem admin</h2>
+        <p>Instala no seu usuário com atalhos no Menu Iniciar e Área de Trabalho, ou rode a versão portátil.</p>
+      </article>
+      <article class="feature">
+        <h2>Atualização automática</h2>
+        <p>Detecta novas versões no GitHub Releases, valida o hash SHA-256 e inicia a atualização com 1 clique.</p>
+      </article>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>PolaroidStudioJM · Ecossistema Projetos DEV-JM</span>
+    <div>
+      <a href="https://github.com/jonasmikea/PolaroidStudioJM/releases/latest" target="_blank" rel="noopener">
+        Notas da versão
+      </a>
+      &nbsp;·&nbsp;
+      <a href="https://github.com/jonasmikea/PolaroidStudioJM" target="_blank" rel="noopener">
+        Código no GitHub
+      </a>
+    </div>
+  </footer>
+
+  <script>
+    (async () => {
+      try {
+        const res = await fetch(
+          "https://api.github.com/repos/jonasmikea/PolaroidStudioJM/releases/latest",
+          { headers: { Accept: "application/vnd.github+json" } }
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.tag_name) {
+          const badge = document.getElementById("version-badge");
+          if (badge) badge.textContent = `${data.tag_name} · Windows x64`;
+        }
+      } catch (_err) {
+        // Mantém fallback estático v1.0.0
+      }
+    })();
+  </script>
+</body>
+</html>

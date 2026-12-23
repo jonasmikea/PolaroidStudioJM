@@ -1,0 +1,33 @@
+{
+  "name": "PolaroidStudioJM",
+  "description": "Programa desktop para Windows para enquadrar fotos em formato Polaroid (9×10 cm) ou 3×4 cm, montar folhas A4 com medidas físicas exatas e salvar em PDF ou imprimir.",
+  "longDescription": "Aplicativo desktop instalável para Windows (Electron) baseado no Polaroid & 3×4 Studio. Permite enquadrar várias fotos nos formatos Polaroid (foto 8×8 cm em cartão 9×10 cm) e 3×4 cm, escolher filtros, cor da moldura, legendas e marcas de corte, visualizar a folha A4 em tempo real, salvar PDF A4 pronto para imprimir em medidas físicas exatas (sem precisar configurar margens) e detectar/instalar atualizações automaticamente via GitHub Releases.",
+  "type": "download",
+  "category": "Imagem",
+  "version": "1.0.0",
+  "tags": ["windows", "exe", "instalador", "desktop", "polaroid", "3x4", "foto", "pdf", "impressao", "a4"],
+  "icon": "frame",
+  "platform": "Windows 10/11 (x64)",
+  "featured": true,
+  "order": 5,
+  "published": true,
+  "cover": "site/icon.png",
+  "fileName": "PolaroidStudioJM-Setup.exe",
+  "downloadUrl": "https://github.com/jonasmikea/PolaroidStudioJM/releases/latest/download/PolaroidStudioJM-Setup.exe",
+  "extraDownloads": [
+    {
+      "label": "Versão Portátil (sem precisar instalar)",
+      "fileName": "PolaroidStudioJM.exe",
+      "url": "https://github.com/jonasmikea/PolaroidStudioJM/releases/latest/download/PolaroidStudioJM.exe"
+    }
+  ],
+  "siteUrl": "https://jonasmikea.github.io/PolaroidStudioJM/",
+  "demoUrl": "https://jonasmikea.github.io/PolaroidStudioJM/",
+  "sourceUrl": "https://github.com/jonasmikea/PolaroidStudioJM",
+  "instructions": [
+    "Baixe o instalador PolaroidStudioJM-Setup.exe (ou a versão portátil PolaroidStudioJM.exe) na página oficial.",
+    "Execute o instalador para criar atalhos no Menu Iniciar e na Área de Trabalho (não exige privilégios de administrador).",
+    "Arraste suas fotos para o estúdio, escolha Polaroid (9×10 cm) ou 3×4 cm e clique em Salvar PDF A4 ou Imprimir.",
+    "O PolaroidStudioJM verifica e instala atualizações automaticamente com validação SHA-256."
+  ]
+}
