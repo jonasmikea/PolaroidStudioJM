@@ -128,6 +128,96 @@ ipcMain.handle("pdf:openFile", async (_event, { filePath }) => {
   return { ok: false };
 });
 
+// =========================================================================
+// CUSTOM FONTS STORAGE (userData/custom-fonts)
+// =========================================================================
+
+const ALLOWED_FONT_EXTS = new Set([".ttf", ".otf", ".woff", ".woff2"]);
+
+function getCustomFontsDir() {
+  const dir = path.join(app.getPath("userData"), "custom-fonts");
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+function readCustomFontRecord(dir, fileName) {
+  const ext = path.extname(fileName).toLowerCase();
+  if (!ALLOWED_FONT_EXTS.has(ext)) return null;
+  const fullPath = path.join(dir, fileName);
+  if (!fs.existsSync(fullPath)) return null;
+  const base = path.basename(fileName, ext);
+  const cleanLabel = base.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim() || "Fonte Personalizada";
+  const dataBase64 = fs.readFileSync(fullPath).toString("base64");
+  return {
+    id: `custom:${fileName}`,
+    fileName,
+    label: cleanLabel,
+    family: `CustomFont_${base.replace(/[^a-zA-Z0-9]/g, "_")}`,
+    ext,
+    dataBase64,
+  };
+}
+
+ipcMain.handle("fonts:listCustom", async () => {
+  try {
+    const dir = getCustomFontsDir();
+    const files = fs.readdirSync(dir);
+    const fonts = files
+      .map((f) => readCustomFontRecord(dir, f))
+      .filter(Boolean);
+    return { ok: true, fonts };
+  } catch (err) {
+    return { ok: false, fonts: [], error: err && err.message ? err.message : "Erro ao listar fontes." };
+  }
+});
+
+ipcMain.handle("fonts:importCustom", async () => {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    return { ok: false, canceled: true, fonts: [] };
+  }
+
+  const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+    title: "Importar Fonte Personalizada (.ttf, .otf, .woff, .woff2)",
+    properties: ["openFile", "multiSelections"],
+    filters: [
+      { name: "Arquivos de Fonte", extensions: ["ttf", "otf", "woff", "woff2"] },
+    ],
+  });
+
+  if (canceled || !filePaths || filePaths.length === 0) {
+    return { ok: false, canceled: true, fonts: [] };
+  }
+
+  const dir = getCustomFontsDir();
+  const imported = [];
+
+  for (const srcPath of filePaths) {
+    const ext = path.extname(srcPath).toLowerCase();
+    if (!ALLOWED_FONT_EXTS.has(ext)) continue;
+    const safeFileName = path.basename(srcPath).replace(/[^\w.\-() ]+/g, "_");
+    const destPath = path.join(dir, safeFileName);
+    fs.copyFileSync(srcPath, destPath);
+    const record = readCustomFontRecord(dir, safeFileName);
+    if (record) imported.push(record);
+  }
+
+  return { ok: true, fonts: imported };
+});
+
+ipcMain.handle("fonts:deleteCustom", async (_event, { fileName }) => {
+  try {
+    const dir = getCustomFontsDir();
+    const safeName = path.basename(String(fileName || ""));
+    const target = path.join(dir, safeName);
+    if (safeName && fs.existsSync(target)) {
+      fs.rmSync(target, { force: true });
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : "Erro ao remover fonte." };
+  }
+});
+
 ipcMain.handle("app:checkUpdate", async () => {
   try {
     const result = await checkForUpdates({
