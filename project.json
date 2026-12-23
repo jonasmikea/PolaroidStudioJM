@@ -4,7 +4,7 @@
   "longDescription": "Aplicativo desktop instalável para Windows (Electron) baseado no Polaroid & 3×4 Studio. Permite enquadrar várias fotos nos formatos Polaroid (foto 8×8 cm em cartão 9×10 cm) e 3×4 cm, escolher filtros, cor da moldura, legendas e marcas de corte, visualizar a folha A4 em tempo real, salvar PDF A4 pronto para imprimir em medidas físicas exatas (sem precisar configurar margens) e detectar/instalar atualizações automaticamente via GitHub Releases.",
   "type": "download",
   "category": "Imagem",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tags": ["windows", "exe", "instalador", "desktop", "polaroid", "3x4", "foto", "pdf", "impressao", "a4"],
   "icon": "frame",
   "platform": "Windows 10/11 (x64)",

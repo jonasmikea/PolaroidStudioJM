@@ -29,6 +29,70 @@
     bw: "grayscale(1) contrast(1.08)",
   };
 
+  const BUILTIN_CAPTION_FONTS = [
+    {
+      id: "caveat",
+      label: "Manuscrita",
+      family: '"Caveat", "Segoe Print", cursive',
+      weight: 500,
+      sizeScale: 1.08,
+    },
+    {
+      id: "dancing",
+      label: "Caligrafia",
+      family: '"Dancing Script", "Brush Script MT", cursive',
+      weight: 600,
+      sizeScale: 1.0,
+    },
+    {
+      id: "pacifico",
+      label: "Retrô",
+      family: '"Pacifico", "Comic Sans MS", cursive',
+      weight: 400,
+      sizeScale: 0.84,
+    },
+    {
+      id: "marker",
+      label: "Canetinha",
+      family: '"Permanent Marker", "Segoe Print", cursive',
+      weight: 400,
+      sizeScale: 0.82,
+    },
+    {
+      id: "typewriter",
+      label: "Máquina",
+      family: '"Special Elite", "Courier New", monospace',
+      weight: 400,
+      sizeScale: 0.78,
+    },
+    {
+      id: "editorial",
+      label: "Editorial",
+      family: '"Playfair Display", Georgia, serif',
+      weight: 500,
+      sizeScale: 0.84,
+    },
+    {
+      id: "modern",
+      label: "Moderna",
+      family: '"Archivo", "Segoe UI", sans-serif',
+      weight: 600,
+      sizeScale: 0.78,
+    },
+  ];
+
+  const CAPTION_SIZE_MM = {
+    sm: 4.4,
+    md: 5.5,
+    lg: 6.7,
+  };
+
+  const CAPTION_EDITOR_PX = {
+    sm: 16,
+    md: 20,
+    lg: 24,
+  };
+
   // =========================================================================
   // APPLICATION STATE
   // =========================================================================
@@ -42,7 +106,11 @@
     gapMm: 4, // 0 | 2 | 4
     frameColor: "#FFFFFF",
     photoFilter: "none",
-    showCaptions: false,
+    showCaptions: true,
+    captionFontId: "caveat",
+    captionSize: "md", // "sm" | "md" | "lg"
+    captionColor: "auto", // "auto" | hex
+    customFonts: [], // { id, fileName, label, family, weight, sizeScale, isCustom: true }
     nextId: 1,
     activePrintUrls: [],
   };
@@ -112,6 +180,12 @@
     gapValueLabel: document.getElementById("gap-value-label"),
     gapNote: document.getElementById("gap-note"),
     toggleCaptions: document.getElementById("toggle-captions"),
+    captionOptionsPanel: document.getElementById("caption-options-panel"),
+    captionFontGrid: document.getElementById("caption-font-grid"),
+    btnImportFont: document.getElementById("btn-import-font"),
+    fontFileInput: document.getElementById("font-file-input"),
+    batchCaptionInput: document.getElementById("batch-caption-input"),
+    btnApplyBatchCaption: document.getElementById("btn-apply-batch-caption"),
     toast: document.getElementById("toast"),
   };
 
@@ -323,12 +397,14 @@
     // 2. 8x8 cm photo
     drawCroppedPhoto(ctx, item, photoX, photoY, photoSize, photoSize);
 
-    // 3. Optional handwritten caption inside the 1.5 cm chin
+    // 3. Optional caption inside the 1.5 cm bottom chin
     if (state.showCaptions && item.caption && item.caption.trim()) {
+      const font = getActiveCaptionFont();
+      const baseMm = CAPTION_SIZE_MM[state.captionSize] || CAPTION_SIZE_MM.md;
+      const fontSize = Math.round(baseMm * (font.sizeScale || 1) * ppm);
       ctx.save();
-      const fontSize = Math.round(5.8 * ppm);
-      ctx.font = `500 ${fontSize}px "Caveat", "Segoe Print", cursive`;
-      ctx.fillStyle = isDarkFrame(state.frameColor) ? "#f2eee8" : "#24201c";
+      ctx.font = `${font.weight || 500} ${fontSize}px ${font.family}`;
+      ctx.fillStyle = getEffectiveCaptionColor();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const captionCenterY =
@@ -473,15 +549,22 @@
     if (frame) {
       frame.classList.toggle("mode-3x4", mode3x4);
       if (!mode3x4) {
+        const font = getActiveCaptionFont();
+        const editorPx = Math.round(
+          (CAPTION_EDITOR_PX[state.captionSize] || CAPTION_EDITOR_PX.md) *
+            (font.sizeScale || 1)
+        );
         frame.style.setProperty("--frame-bg", state.frameColor);
+        frame.style.setProperty("--caption-font", font.family);
+        frame.style.setProperty("--caption-weight", String(font.weight || 500));
+        frame.style.setProperty("--caption-size", `${editorPx}px`);
+        frame.style.setProperty("--caption-ink", getEffectiveCaptionColor());
         if (isDarkFrame(state.frameColor)) {
-          frame.style.setProperty("--caption-ink", "#f4f1ec");
           frame.style.setProperty(
             "--caption-placeholder",
             "rgba(244, 241, 236, 0.45)"
           );
         } else {
-          frame.style.setProperty("--caption-ink", "#231f1b");
           frame.style.setProperty(
             "--caption-placeholder",
             "rgba(92, 85, 76, 0.42)"
@@ -559,7 +642,7 @@
           <input
             type="text"
             class="polaroid-caption-input"
-            maxlength="34"
+            maxlength="42"
             placeholder="Escreva uma legenda..."
             value="${escapeHtml(item.caption)}"
             aria-label="Legenda da polaroid"
@@ -1397,9 +1480,54 @@
 
     dom.toggleCaptions.addEventListener("change", () => {
       state.showCaptions = dom.toggleCaptions.checked;
+      if (dom.captionOptionsPanel) {
+        dom.captionOptionsPanel.hidden = !state.showCaptions;
+      }
       renderAllEditorCanvases();
       if (state.view === "preview") rebuildA4Preview();
     });
+
+    document.querySelectorAll('input[name="caption-size"]').forEach((input) => {
+      input.addEventListener("change", () => {
+        state.captionSize = input.value;
+        renderAllEditorCanvases();
+        if (state.view === "preview") rebuildA4Preview();
+      });
+    });
+
+    document.querySelectorAll('input[name="caption-color"]').forEach((input) => {
+      input.addEventListener("change", () => {
+        state.captionColor = input.value;
+        renderAllEditorCanvases();
+        if (state.view === "preview") rebuildA4Preview();
+      });
+    });
+
+    if (dom.btnImportFont) {
+      dom.btnImportFont.addEventListener("click", handleImportCustomFont);
+    }
+
+    if (dom.fontFileInput) {
+      dom.fontFileInput.addEventListener("change", async (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          await importFontsFromBrowserFiles(e.target.files);
+          e.target.value = "";
+        }
+      });
+    }
+
+    if (dom.btnApplyBatchCaption) {
+      dom.btnApplyBatchCaption.addEventListener("click", applyBatchCaption);
+    }
+
+    if (dom.batchCaptionInput) {
+      dom.batchCaptionInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyBatchCaption();
+        }
+      });
+    }
 
     // Export actions
     if (dom.btnSavePdfTop) dom.btnSavePdfTop.addEventListener("click", saveA4Pdf);
@@ -1446,6 +1574,250 @@
         }
       }, 150);
     });
+  }
+
+  // =========================================================================
+  // CAPTION FONTS & CUSTOM FONT IMPORT
+  // =========================================================================
+  function getAllCaptionFonts() {
+    return [...BUILTIN_CAPTION_FONTS, ...state.customFonts];
+  }
+
+  function getActiveCaptionFont() {
+    return (
+      getAllCaptionFonts().find((f) => f.id === state.captionFontId) ||
+      BUILTIN_CAPTION_FONTS[0]
+    );
+  }
+
+  function getEffectiveCaptionColor() {
+    if (state.captionColor && state.captionColor !== "auto") {
+      return state.captionColor;
+    }
+    return isDarkFrame(state.frameColor) ? "#F4F1EC" : "#24201C";
+  }
+
+  function base64ToUint8Array(base64) {
+    const bin = atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  async function registerCustomFontRecord(record) {
+    if (!record || !record.family || !record.dataBase64) return null;
+    try {
+      const bytes = base64ToUint8Array(record.dataBase64);
+      const face = new FontFace(record.family, bytes);
+      const loaded = await face.load();
+      document.fonts.add(loaded);
+      const entry = {
+        id: record.id,
+        fileName: record.fileName,
+        label: record.label,
+        family: `"${record.family}", sans-serif`,
+        weight: 400,
+        sizeScale: 0.9,
+        isCustom: true,
+      };
+      const existingIdx = state.customFonts.findIndex((f) => f.id === entry.id);
+      if (existingIdx >= 0) {
+        state.customFonts[existingIdx] = entry;
+      } else {
+        state.customFonts.push(entry);
+      }
+      return entry;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  async function importFontsFromBrowserFiles(fileList) {
+    let lastAdded = null;
+    for (const file of Array.from(fileList)) {
+      const extMatch = /\.(ttf|otf|woff|woff2)$/i.exec(file.name);
+      if (!extMatch) continue;
+      const buf = await file.arrayBuffer();
+      const base = file.name.replace(/\.[^.]+$/, "");
+      const label = base.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim() || "Fonte";
+      const family = `CustomFont_${base.replace(/[^a-zA-Z0-9]/g, "_")}_${Date.now()}`;
+      try {
+        const face = new FontFace(family, buf);
+        const loaded = await face.load();
+        document.fonts.add(loaded);
+        const entry = {
+          id: `custom:${file.name}`,
+          fileName: file.name,
+          label,
+          family: `"${family}", sans-serif`,
+          weight: 400,
+          sizeScale: 0.9,
+          isCustom: true,
+        };
+        const idx = state.customFonts.findIndex((f) => f.id === entry.id);
+        if (idx >= 0) state.customFonts[idx] = entry;
+        else state.customFonts.push(entry);
+        lastAdded = entry;
+      } catch (_err) {
+        showToast(`Não foi possível carregar a fonte ${file.name}.`);
+      }
+    }
+    if (lastAdded) {
+      state.captionFontId = lastAdded.id;
+      renderFontPickerGrid();
+      renderAllEditorCanvases();
+      if (state.view === "preview") rebuildA4Preview();
+      showToast(`Fonte "${lastAdded.label}" adicionada!`);
+    }
+  }
+
+  async function handleImportCustomFont() {
+    const api = window.polaroidDesktop;
+    if (api && api.importCustomFonts) {
+      const res = await api.importCustomFonts();
+      if (!res || res.canceled || !Array.isArray(res.fonts) || res.fonts.length === 0) {
+        return;
+      }
+      let lastAdded = null;
+      for (const rec of res.fonts) {
+        const added = await registerCustomFontRecord(rec);
+        if (added) lastAdded = added;
+      }
+      if (lastAdded) {
+        state.captionFontId = lastAdded.id;
+        renderFontPickerGrid();
+        renderAllEditorCanvases();
+        if (state.view === "preview") rebuildA4Preview();
+        showToast(
+          res.fonts.length === 1
+            ? `Fonte "${lastAdded.label}" importada e salva!`
+            : `${res.fonts.length} fontes personalizadas importadas!`
+        );
+      }
+      return;
+    }
+
+    if (dom.fontFileInput) {
+      dom.fontFileInput.click();
+    }
+  }
+
+  async function removeCustomFont(font) {
+    if (!font || !font.isCustom) return;
+    const api = window.polaroidDesktop;
+    if (api && api.deleteCustomFont && font.fileName) {
+      await api.deleteCustomFont(font.fileName).catch(() => {});
+    }
+    state.customFonts = state.customFonts.filter((f) => f.id !== font.id);
+    if (state.captionFontId === font.id) {
+      state.captionFontId = BUILTIN_CAPTION_FONTS[0].id;
+    }
+    renderFontPickerGrid();
+    renderAllEditorCanvases();
+    if (state.view === "preview") rebuildA4Preview();
+    showToast(`Fonte "${font.label}" removida.`);
+  }
+
+  function renderFontPickerGrid() {
+    if (!dom.captionFontGrid) return;
+    dom.captionFontGrid.innerHTML = "";
+    const fonts = getAllCaptionFonts();
+
+    for (const font of fonts) {
+      const btn = document.createElement("div");
+      btn.className = "font-option" + (font.id === state.captionFontId ? " is-active" : "");
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("tabindex", "0");
+      btn.setAttribute("aria-checked", String(font.id === state.captionFontId));
+      btn.title = font.isCustom ? `${font.label} (Fonte personalizada)` : font.label;
+
+      const sample = document.createElement("span");
+      sample.className = "font-option-sample";
+      sample.style.fontFamily = font.family;
+      sample.style.fontWeight = String(font.weight || 500);
+      sample.textContent = font.label;
+      btn.appendChild(sample);
+
+      if (font.isCustom) {
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "font-option-remove";
+        rm.title = `Remover fonte ${font.label}`;
+        rm.setAttribute("aria-label", `Remover fonte ${font.label}`);
+        rm.textContent = "×";
+        rm.addEventListener("click", (e) => {
+          e.stopPropagation();
+          removeCustomFont(font);
+        });
+        btn.appendChild(rm);
+      }
+
+      const selectFont = () => {
+        state.captionFontId = font.id;
+        renderFontPickerGrid();
+        renderAllEditorCanvases();
+        if (state.view === "preview") rebuildA4Preview();
+      };
+
+      btn.addEventListener("click", selectFont);
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectFont();
+        }
+      });
+
+      dom.captionFontGrid.appendChild(btn);
+    }
+  }
+
+  async function loadSavedCustomFonts() {
+    const api = window.polaroidDesktop;
+    if (!api || !api.listCustomFonts) {
+      renderFontPickerGrid();
+      return;
+    }
+    try {
+      const res = await api.listCustomFonts();
+      if (res && res.ok && Array.isArray(res.fonts)) {
+        for (const rec of res.fonts) {
+          await registerCustomFontRecord(rec);
+        }
+      }
+    } catch (_err) {
+      // ignora erro silenciosamente
+    }
+    renderFontPickerGrid();
+    renderAllEditorCanvases();
+  }
+
+  function applyBatchCaption() {
+    if (!dom.batchCaptionInput) return;
+    if (state.photos.length === 0) {
+      showToast("Adicione fotos primeiro para aplicar a legenda.");
+      return;
+    }
+    const text = dom.batchCaptionInput.value.trim();
+    if (!state.showCaptions) {
+      state.showCaptions = true;
+      dom.toggleCaptions.checked = true;
+      if (dom.captionOptionsPanel) dom.captionOptionsPanel.hidden = false;
+    }
+    state.photos.forEach((p) => {
+      p.caption = text;
+    });
+    document.querySelectorAll(".polaroid-caption-input").forEach((input) => {
+      input.value = text;
+    });
+    renderAllEditorCanvases();
+    if (state.view === "preview") rebuildA4Preview();
+    showToast(
+      text
+        ? `Legenda "${text}" aplicada em ${state.photos.length} foto(s)!`
+        : "Legendas limpas em todas as fotos."
+    );
   }
 
   // =========================================================================
@@ -1576,5 +1948,6 @@
   // Boot
   initEvents();
   initDesktopBridge();
+  loadSavedCustomFonts();
   syncUI();
 })();

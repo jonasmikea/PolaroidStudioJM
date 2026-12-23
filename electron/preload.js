@@ -11,6 +11,10 @@ contextBridge.exposeInMainWorld("polaroidDesktop", {
   downloadAndInstallUpdate: (updateInfo) =>
     ipcRenderer.invoke("app:downloadAndInstallUpdate", updateInfo),
   openExternal: (url) => ipcRenderer.invoke("app:openExternal", { url }),
+  listCustomFonts: () => ipcRenderer.invoke("fonts:listCustom"),
+  importCustomFonts: () => ipcRenderer.invoke("fonts:importCustom"),
+  deleteCustomFont: (fileName) =>
+    ipcRenderer.invoke("fonts:deleteCustom", { fileName }),
   onUpdateAvailable: (callback) => {
     const handler = (_event, data) => callback(data);
     ipcRenderer.on("update:available", handler);
